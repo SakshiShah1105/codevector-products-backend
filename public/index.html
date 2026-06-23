@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CodeVector Products</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+      color: #111827;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 40px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 18px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 32px; }
+    .subtitle { color: #6b7280; margin-top: 8px; }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    select, button {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+    }
+    button {
+      border: none;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+    }
+    th {
+      background: #111827;
+      color: white;
+      text-align: left;
+      padding: 14px;
+    }
+    td {
+      padding: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    tr:hover { background: #f9fafb; }
+    .badge {
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .loader { color: #2563eb; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top">
+      <div>
+        <h1>CodeVector Product Browser</h1>
+        <div class="subtitle">Browse 200,000 products with fast cursor pagination</div>
+      </div>
+      <span class="badge">Backend Task Demo</span>
+    </div>
+
+    <div class="controls">
+      <select id="category" onchange="loadProducts(true)">
+        <option value="">All Categories</option>
+        <option>Electronics</option>
+        <option>Fashion</option>
+        <option>Books</option>
+        <option>Sports</option>
+        <option>Home</option>
+        <option>Beauty</option>
+        <option>Toys</option>
+        <option>Grocery</option>
+      </select>
+
+      <button onclick="loadProducts(true)">Refresh</button>
+      <button id="nextBtn" onclick="loadProducts(false)">Next Page</button>
+    </div>
+
+    <div class="stats">
+      <div class="card" id="pageInfo">Page: 1</div>
+      <div class="card" id="categoryInfo">Category: All</div>
+      <div class="card" id="moreInfo">More: true</div>
+    </div>
+
+    <div id="status" class="loader">Loading products...</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Created At</th>
+        </tr>
+      </thead>
+      <tbody id="products"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let nextCursor = null;
+    let page = 1;
+
+    async function loadProducts(reset = false) {
+      const category = document.getElementById("category").value;
+      const tbody = document.getElementById("products");
+      const nextBtn = document.getElementById("nextBtn");
+
+      if (reset) {
+        nextCursor = null;
+        page = 1;
+      }
+
+      document.getElementById("status").innerText = "Loading products...";
+
+      let url = "/products?limit=20";
+
+      if (category) {
+        url += "&category=" + encodeURIComponent(category);
+      }
+
+      if (nextCursor) {
+        url += "&cursor=" + encodeURIComponent(nextCursor);
+      }
+
+      const res = await fetch(url);
+      const json = await res.json();
+
+      tbody.innerHTML = "";
+
+      json.data.forEach((product) => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${product.id}</td>
+            <td>${product.name}</td>
+            <td>${product.category}</td>
+            <td>₹${product.price}</td>
+            <td>${new Date(product.created_at).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+
+      nextCursor = json.pagination.nextCursor;
+      nextBtn.disabled = !json.pagination.hasMore;
+
+      document.getElementById("pageInfo").innerText = "Page: " + page;
+      document.getElementById("categoryInfo").innerText = "Category: " + (category || "All");
+      document.getElementById("moreInfo").innerText = "More: " + json.pagination.hasMore;
+      document.getElementById("status").innerText = `Showing ${json.data.length} products`;
+
+      if (!reset) page++;
+    }
+
+    loadProducts(true);
+  </script>
+</body>
+</html>
